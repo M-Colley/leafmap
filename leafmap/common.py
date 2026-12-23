@@ -9618,21 +9618,25 @@ def vector_to_raster(
 
     if gdf.crs.is_geographic:
         gdf = gdf.to_crs(epsg=to_epsg)
-        vector = temp_file_path(extension=".shp")
-        gdf.to_file(vector)
+        vector = gdf
     else:
         to_epsg = gdf.crs.to_epsg()
+
+    # WhiteboxTools reads files only
+    if isinstance(vector, gpd.GeoDataFrame):
+        vector = temp_file_path(extension=".shp")
+        gdf.to_file(vector)
 
     wbt = whitebox.WhiteboxTools()
     wbt.verbose = verbose
 
-    goem_type = gdf.geom_type[0]
+    goem_type = gdf.geom_type.iloc[0]
 
-    if goem_type == "LineString":
+    if goem_type in ("LineString", "MultiLineString"):
         wbt.vector_lines_to_raster(
             vector, output, field, nodata, cell_size, base, callback
         )
-    elif goem_type == "Polygon":
+    elif goem_type in ("Polygon", "MultiPolygon"):
         wbt.vector_polygons_to_raster(
             vector, output, field, nodata, cell_size, base, callback
         )
