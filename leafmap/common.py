@@ -6167,20 +6167,6 @@ def classify(
     values = df[column]
     nan_idx = np.asarray(pd.isna(values), dtype="bool")
 
-    if cmap is None:
-        cmap = "Blues"
-    try:
-        cmap = plt.get_cmap(cmap, k)
-    except:
-        cmap = plt.cm.get_cmap(cmap, k)
-    if colors is None:
-        colors = [mpl.colors.rgb2hex(cmap(i))[1:] for i in range(cmap.N)]
-        colors = ["#" + i for i in colors]
-    elif isinstance(colors, list):
-        colors = [check_color(i) for i in colors]
-    elif isinstance(colors, str):
-        colors = [check_color(colors)] * k
-
     allowed_schemes = [
         "BoxPlot",
         "EqualInterval",
@@ -6223,6 +6209,23 @@ def classify(
         )
     df["category"] = np.nan
     df.loc[~nan_idx, "category"] = binning.yb
+
+    # Some schemes choose their own number of classes and ignore k
+    n_colors = k if init_column is not None else max(k, binning.k)
+    if cmap is None:
+        cmap = "Blues"
+    try:
+        cmap = plt.get_cmap(cmap, n_colors)
+    except:
+        cmap = plt.cm.get_cmap(cmap, n_colors)
+    if colors is None:
+        colors = [mpl.colors.rgb2hex(cmap(i))[1:] for i in range(cmap.N)]
+        colors = ["#" + i for i in colors]
+    elif isinstance(colors, list):
+        colors = [check_color(i) for i in colors]
+    elif isinstance(colors, str):
+        colors = [check_color(colors)] * n_colors
+
     df["color"] = None
     df.loc[~nan_idx, "color"] = [colors[int(i)] for i in df.loc[~nan_idx, "category"]]
 
